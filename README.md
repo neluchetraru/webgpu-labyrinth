@@ -2,7 +2,7 @@
 
 A tilt-the-board labyrinth game built from scratch with **WebGPU** for rendering and **Ammo.js** for physics. Tilt the board to roll the ball past holes and walls to the goal.
 
-**🎮 Play it live:** [labyrinth.ion-chetraru.me](https://labyrinth.ion-chetraru.me)
+**🎮 Play it live:** [labyrinth.ionchetraru.me](https://labyrinth.ionchetraru.me)
 
 ## How it works
 
