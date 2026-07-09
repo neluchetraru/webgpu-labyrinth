@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>3D Labyrinth - WebGPU & Ammo.js</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <canvas id="webgpu-canvas"></canvas>
+
+    <!-- Menu Screen -->
+    <div id="menu-screen" class="screen-overlay">
+      <div class="menu-container">
+        <h1 class="game-title">3D Labyrinth</h1>
+        <p class="game-subtitle">Navigate the ball to the goal!</p>
+
+        <div class="menu-actions">
+          <div class="map-selection">
+            <label for="map-select" class="map-label">Select Map:</label>
+            <select id="map-select" class="map-select">
+              <option value="maps/impossible.json">Impossible</option>
+              <option value="maps/default.json">Default</option>
+              <option value="maps/advanced.json">Advanced</option>
+            </select>
+          </div>
+          <button id="start-game-btn" class="primary-button">Start Game</button>
+        </div>
+
+        <div class="menu-instructions">
+          <h4>Controls</h4>
+          <div class="instruction-list">
+            <div class="instruction-item">
+              <span class="instruction-key">WASD / Arrows</span>
+              <span class="instruction-desc">Tilt Board</span>
+            </div>
+            <div class="instruction-item">
+              <span class="instruction-key">Mouse</span>
+              <span class="instruction-desc">Camera Controls</span>
+            </div>
+            <div class="instruction-item">
+              <span class="instruction-key">R</span>
+              <span class="instruction-desc">Reset Camera</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Loading Screen -->
+    <div id="loading-screen" class="screen-overlay hidden">
+      <div class="loading-container">
+        <div class="loading-spinner"></div>
+        <h2>Loading...</h2>
+        <p id="loading-text">Initializing game...</p>
+        <div class="loading-progress">
+          <div id="loading-progress-bar" class="progress-bar"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Game Over / Win Screen -->
+    <div id="game-over-screen" class="screen-overlay hidden">
+      <div class="game-over-container">
+        <h2 id="game-over-title">You Win!</h2>
+        <p id="game-over-stats" class="game-over-stats"></p>
+        <div class="game-over-actions">
+          <button id="play-again-btn" class="primary-button">Play Again</button>
+          <button id="menu-btn" class="secondary-button">Main Menu</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Score Display -->
+    <div id="score-display" class="score-display">
+      <div class="score-item">
+        <span class="score-label">Time:</span>
+        <span id="score-time" class="score-value">0:00</span>
+      </div>
+      <div class="score-item">
+        <span class="score-label">Resets:</span>
+        <span id="score-resets" class="score-value">0</span>
+      </div>
+      <div class="score-item">
+        <span class="score-label">Distance:</span>
+        <span id="score-distance" class="score-value">N/A</span>
+      </div>
+      <div class="score-item">
+        <span class="score-label">Map:</span>
+        <span id="score-map" class="score-value">-</span>
+      </div>
+    </div>
+
+    <!-- Camera Controls UI Overlay -->
+    <div id="controls-overlay" class="controls-overlay collapsed">
+      <button
+        id="toggle-overlay"
+        class="overlay-toggle"
+        title="Toggle Controls"
+      >
+        <span id="toggle-icon">v</span>
+      </button>
+      <div class="controls-panel" id="controls-panel">
+        <div class="controls-header">
+          <h3>Camera Controls</h3>
+          <div class="header-buttons">
+            Lock state:
+            <button
+              id="lock-toggle"
+              class="icon-button"
+              title="Lock/Unlock Camera"
+            >
+              <span id="lock-icon">L</span>
+            </button>
+          </div>
+        </div>
+        <div class="controls-content">
+          <div class="control-item">
+            <span class="control-key">Left Drag</span>
+            <span class="control-desc">Orbit</span>
+          </div>
+          <div class="control-item">
+            <span class="control-key">Right Drag</span>
+            <span class="control-desc">Pan</span>
+          </div>
+          <div class="control-item">
+            <span class="control-key">Shift + Left</span>
+            <span class="control-desc">Pan</span>
+          </div>
+          <div class="control-item">
+            <span class="control-key">Wheel</span>
+            <span class="control-desc">Zoom</span>
+          </div>
+          <div class="control-item">
+            <span class="control-key">R</span>
+            <span class="control-desc">Reset Camera</span>
+          </div>
+          <div class="control-item">
+            <span class="control-key">L</span>
+            <span class="control-desc">Lock/Unlock</span>
+          </div>
+        </div>
+        <div class="controls-footer">
+          <button id="reset-camera" class="action-button">Reset Camera</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Load external dependencies -->
+    <script src="libs/ammo.js"></script>
+
+    <!-- Main entry point -->
+    <script type="module" src="js/main.js"></script>
+  </body>
+</html>
