@@ -3,7 +3,13 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>3D Labyrinth - WebGPU & Ammo.js</title>
+    <title>Labyrinth — a tilt-maze for WebGPU</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@87.5,700;87.5,900&family=Space+Grotesk:wght@400;500;700&family=Space+Mono:wght@400;700&display=swap"
+      rel="stylesheet"
+    />
     <link rel="stylesheet" href="style.css" />
   </head>
   <body>
@@ -11,138 +17,205 @@
 
     <!-- Menu Screen -->
     <div id="menu-screen" class="screen-overlay">
-      <div class="menu-container">
-        <h1 class="game-title">3D Labyrinth</h1>
-        <p class="game-subtitle">Navigate the ball to the goal!</p>
-
-        <div class="menu-actions">
-          <div class="map-selection">
-            <label for="map-select" class="map-label">Select Map:</label>
-            <select id="map-select" class="map-select">
-              <option value="maps/impossible.json">Impossible</option>
-              <option value="maps/default.json">Default</option>
-              <option value="maps/advanced.json">Advanced</option>
-            </select>
-          </div>
-          <button id="start-game-btn" class="primary-button">Start Game</button>
+      <div class="cabinet">
+        <div class="marquee">
+          <p class="eyebrow">Tilt maze &middot; 1 player</p>
+          <h1 class="marquee__title">Labyrinth</h1>
+          <p class="marquee__line">
+            Roll the ball to the green pad. Mind the holes.
+          </p>
         </div>
 
-        <div class="menu-instructions">
-          <h4>Controls</h4>
-          <div class="instruction-list">
-            <div class="instruction-item">
-              <span class="instruction-key">WASD / Arrows</span>
-              <span class="instruction-desc">Tilt Board</span>
+        <div class="panel">
+          <p id="menu-error" class="notice" role="alert" hidden></p>
+
+          <section class="block">
+            <h2 class="block__label">Choose your board</h2>
+            <div
+              class="boards"
+              id="board-picker"
+              role="radiogroup"
+              aria-label="Choose your board"
+            >
+              <button
+                type="button"
+                class="board is-selected"
+                role="radio"
+                aria-checked="true"
+                data-map="maps/default.json"
+              >
+                <span class="board__name">Default</span>
+                <span class="board__note">20 wide &middot; 3 holes</span>
+              </button>
+              <button
+                type="button"
+                class="board"
+                role="radio"
+                aria-checked="false"
+                data-map="maps/advanced.json"
+              >
+                <span class="board__name">Advanced</span>
+                <span class="board__note">25 wide &middot; 1 hole</span>
+              </button>
+              <button
+                type="button"
+                class="board"
+                role="radio"
+                aria-checked="false"
+                data-map="maps/impossible.json"
+              >
+                <span class="board__name">Impossible</span>
+                <span class="board__note">24 wide &middot; 7 holes</span>
+              </button>
             </div>
-            <div class="instruction-item">
-              <span class="instruction-key">Mouse</span>
-              <span class="instruction-desc">Camera Controls</span>
-            </div>
-            <div class="instruction-item">
-              <span class="instruction-key">R</span>
-              <span class="instruction-desc">Reset Camera</span>
-            </div>
-          </div>
+          </section>
+
+          <button id="start-game-btn" type="button" class="btn btn--go">
+            Start
+          </button>
+
+          <section class="block">
+            <h2 class="block__label">How to play</h2>
+            <ul class="keys">
+              <li class="keys__row">
+                <kbd class="key">W A S D</kbd>
+                <span class="keys__desc">Tilt the board</span>
+              </li>
+              <li class="keys__row">
+                <kbd class="key">Drag</kbd>
+                <span class="keys__desc">Move the camera</span>
+              </li>
+              <li class="keys__row">
+                <kbd class="key">R</kbd>
+                <span class="keys__desc">Recenter camera</span>
+              </li>
+            </ul>
+          </section>
         </div>
       </div>
     </div>
 
     <!-- Loading Screen -->
     <div id="loading-screen" class="screen-overlay hidden">
-      <div class="loading-container">
-        <div class="loading-spinner"></div>
-        <h2>Loading...</h2>
-        <p id="loading-text">Initializing game...</p>
-        <div class="loading-progress">
-          <div id="loading-progress-bar" class="progress-bar"></div>
+      <div class="loader">
+        <p class="eyebrow">Setting up</p>
+        <h2 id="loading-text" class="loader__status">Initializing game...</h2>
+        <div class="track">
+          <div id="loading-progress-bar" class="track__fill"></div>
         </div>
+        <p class="loader__pct"><span id="loading-pct">0</span>%</p>
       </div>
     </div>
 
     <!-- Game Over / Win Screen -->
     <div id="game-over-screen" class="screen-overlay hidden">
-      <div class="game-over-container">
-        <h2 id="game-over-title">You Win!</h2>
-        <p id="game-over-stats" class="game-over-stats"></p>
-        <div class="game-over-actions">
-          <button id="play-again-btn" class="primary-button">Play Again</button>
-          <button id="menu-btn" class="secondary-button">Main Menu</button>
+      <div class="cabinet cabinet--result">
+        <div class="marquee">
+          <p class="eyebrow">Final score</p>
+          <h2 id="game-over-title" class="marquee__title">You win</h2>
+        </div>
+
+        <div class="panel">
+          <div id="game-over-stats" class="scorecard">
+            <div class="scorecard__cell">
+              <span class="scorecard__label">Time</span>
+              <span id="result-time" class="scorecard__value">0:00</span>
+            </div>
+            <div class="scorecard__cell">
+              <span class="scorecard__label">Drops</span>
+              <span id="result-drops" class="scorecard__value">0</span>
+            </div>
+          </div>
+
+          <div class="btn-row">
+            <button id="play-again-btn" type="button" class="btn btn--go">
+              Play again
+            </button>
+            <button id="menu-btn" type="button" class="btn btn--plain">
+              Back to menu
+            </button>
+          </div>
         </div>
       </div>
     </div>
 
     <!-- Score Display -->
-    <div id="score-display" class="score-display">
-      <div class="score-item">
-        <span class="score-label">Time:</span>
-        <span id="score-time" class="score-value">0:00</span>
+    <div id="score-display" class="hud">
+      <div class="hud__row">
+        <span class="hud__label">Time</span>
+        <span id="score-time" class="hud__value">0:00</span>
       </div>
-      <div class="score-item">
-        <span class="score-label">Resets:</span>
-        <span id="score-resets" class="score-value">0</span>
+      <div class="hud__row">
+        <span class="hud__label">Drops</span>
+        <span id="score-resets" class="hud__value">0</span>
       </div>
-      <div class="score-item">
-        <span class="score-label">Distance:</span>
-        <span id="score-distance" class="score-value">N/A</span>
+      <div class="hud__row">
+        <span class="hud__label">To goal</span>
+        <span id="score-distance" class="hud__value">--</span>
       </div>
-      <div class="score-item">
-        <span class="score-label">Map:</span>
-        <span id="score-map" class="score-value">-</span>
+      <div class="hud__row">
+        <span class="hud__label">Board</span>
+        <span id="score-map" class="hud__value">--</span>
       </div>
     </div>
 
     <!-- Camera Controls UI Overlay -->
-    <div id="controls-overlay" class="controls-overlay collapsed">
+    <div id="controls-overlay" class="dock collapsed">
       <button
         id="toggle-overlay"
-        class="overlay-toggle"
-        title="Toggle Controls"
+        type="button"
+        class="dock__toggle"
+        title="Show camera controls (H)"
+        aria-expanded="false"
       >
-        <span id="toggle-icon">v</span>
+        <span class="dock__toggle-text">Camera</span>
+        <span id="toggle-icon" class="dock__caret">▾</span>
       </button>
-      <div class="controls-panel" id="controls-panel">
-        <div class="controls-header">
-          <h3>Camera Controls</h3>
-          <div class="header-buttons">
-            Lock state:
-            <button
-              id="lock-toggle"
-              class="icon-button"
-              title="Lock/Unlock Camera"
-            >
-              <span id="lock-icon">L</span>
-            </button>
-          </div>
+
+      <div class="dock__panel" id="controls-panel">
+        <div class="dock__head">
+          <h3 class="dock__title">Camera</h3>
+          <button
+            id="lock-toggle"
+            type="button"
+            class="switch"
+            title="Lock or free the camera (L)"
+            aria-pressed="false"
+          >
+            <span id="lock-icon" class="switch__state">Free</span>
+          </button>
         </div>
-        <div class="controls-content">
-          <div class="control-item">
-            <span class="control-key">Left Drag</span>
-            <span class="control-desc">Orbit</span>
-          </div>
-          <div class="control-item">
-            <span class="control-key">Right Drag</span>
-            <span class="control-desc">Pan</span>
-          </div>
-          <div class="control-item">
-            <span class="control-key">Shift + Left</span>
-            <span class="control-desc">Pan</span>
-          </div>
-          <div class="control-item">
-            <span class="control-key">Wheel</span>
-            <span class="control-desc">Zoom</span>
-          </div>
-          <div class="control-item">
-            <span class="control-key">R</span>
-            <span class="control-desc">Reset Camera</span>
-          </div>
-          <div class="control-item">
-            <span class="control-key">L</span>
-            <span class="control-desc">Lock/Unlock</span>
-          </div>
-        </div>
-        <div class="controls-footer">
-          <button id="reset-camera" class="action-button">Reset Camera</button>
-        </div>
+
+        <ul class="keys keys--dock">
+          <li class="keys__row">
+            <kbd class="key">Left drag</kbd>
+            <span class="keys__desc">Orbit</span>
+          </li>
+          <li class="keys__row">
+            <kbd class="key">Right drag</kbd>
+            <span class="keys__desc">Pan</span>
+          </li>
+          <li class="keys__row">
+            <kbd class="key">Wheel</kbd>
+            <span class="keys__desc">Zoom</span>
+          </li>
+          <li class="keys__row">
+            <kbd class="key">R</kbd>
+            <span class="keys__desc">Recenter camera</span>
+          </li>
+          <li class="keys__row">
+            <kbd class="key">L</kbd>
+            <span class="keys__desc">Lock or free</span>
+          </li>
+          <li class="keys__row">
+            <kbd class="key">H</kbd>
+            <span class="keys__desc">Hide this panel</span>
+          </li>
+        </ul>
+
+        <button id="reset-camera" type="button" class="btn btn--small">
+          Recenter camera
+        </button>
       </div>
     </div>
 

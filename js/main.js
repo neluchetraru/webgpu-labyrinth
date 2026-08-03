@@ -198,7 +198,7 @@ async function initGame(mapPath = 'maps/default.json') {
         requestAnimationFrame(gameLoop);
     } catch (error) {
         console.error('Initialization error:', error);
-        uiManager.showError(`Failed to initialize: ${error.message}`);
+        uiManager.showError(`The game couldn't start: ${error.message}.`);
     }
 }
 

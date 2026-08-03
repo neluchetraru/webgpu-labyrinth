@@ -4,8 +4,13 @@
 
 import { cameraController } from './cameraController.js';
 
+const DEFAULT_MAP = 'maps/default.json';
+
 class UIManager {
     constructor() {
+        // Board chosen in the menu; the picker keeps this in sync
+        this.selectedMap = DEFAULT_MAP;
+
         // Cache DOM element references
         this.elements = {
             // Screens
@@ -13,14 +18,17 @@ class UIManager {
             loadingScreen: document.getElementById('loading-screen'),
             gameOverScreen: document.getElementById('game-over-screen'),
             controlsOverlay: document.getElementById('controls-overlay'),
+            menuError: document.getElementById('menu-error'),
 
             // Loading screen
             loadingText: document.getElementById('loading-text'),
             loadingProgressBar: document.getElementById('loading-progress-bar'),
+            loadingPct: document.getElementById('loading-pct'),
 
             // Game over screen
             gameOverTitle: document.getElementById('game-over-title'),
-            gameOverStats: document.getElementById('game-over-stats'),
+            resultTime: document.getElementById('result-time'),
+            resultDrops: document.getElementById('result-drops'),
 
             // Score display - individual elements
             scoreDisplay: document.getElementById('score-display'),
@@ -33,7 +41,7 @@ class UIManager {
             startGameBtn: document.getElementById('start-game-btn'),
             playAgainBtn: document.getElementById('play-again-btn'),
             menuBtn: document.getElementById('menu-btn'),
-            mapSelect: document.getElementById('map-select'),
+            boardPicker: document.getElementById('board-picker'),
             toggleOverlayBtn: document.getElementById('toggle-overlay'),
             toggleIcon: document.getElementById('toggle-icon'),
             resetCameraBtn: document.getElementById('reset-camera'),
@@ -47,8 +55,44 @@ class UIManager {
      * @param {Object} callbacks - Callback functions { onStartGame, onPlayAgain, onMenu, onEscape }
      */
     init(callbacks) {
+        this.setupBoardPicker();
         this.setupMenuUI(callbacks);
         this.setupUIControls();
+    }
+
+    /**
+     * Setup the board picker - a group of buttons acting as radios
+     */
+    setupBoardPicker() {
+        const { boardPicker } = this.elements;
+        if (!boardPicker) return;
+
+        const boards = Array.from(boardPicker.querySelectorAll('[data-map]'));
+        const preselected = boards.find((board) => board.classList.contains('is-selected'));
+        this.selectedMap = preselected?.dataset.map || boards[0]?.dataset.map || DEFAULT_MAP;
+
+        const select = (chosen) => {
+            this.selectedMap = chosen.dataset.map;
+            boards.forEach((board) => {
+                const isChosen = board === chosen;
+                board.classList.toggle('is-selected', isChosen);
+                board.setAttribute('aria-checked', isChosen ? 'true' : 'false');
+            });
+        };
+
+        boards.forEach((board, index) => {
+            board.addEventListener('click', () => select(board));
+
+            // Arrow keys move between boards, as a radio group should
+            board.addEventListener('keydown', (event) => {
+                const step = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[event.key];
+                if (!step) return;
+                event.preventDefault();
+                const next = boards[(index + step + boards.length) % boards.length];
+                select(next);
+                next.focus();
+            });
+        });
     }
 
     /**
@@ -69,7 +113,7 @@ class UIManager {
         // Start game button
         if (this.elements.startGameBtn) {
             this.elements.startGameBtn.addEventListener('click', () => {
-                const selectedMap = this.elements.mapSelect?.value || 'maps/default.json';
+                const selectedMap = this.selectedMap || DEFAULT_MAP;
                 this.showLoading();
                 if (callbacks?.onStartGame) {
                     callbacks.onStartGame(selectedMap);
@@ -80,7 +124,7 @@ class UIManager {
         // Play again button
         if (this.elements.playAgainBtn) {
             this.elements.playAgainBtn.addEventListener('click', () => {
-                const selectedMap = this.elements.mapSelect?.value || 'maps/default.json';
+                const selectedMap = this.selectedMap || DEFAULT_MAP;
                 if (callbacks?.onPlayAgain) {
                     callbacks.onPlayAgain(selectedMap);
                 }
@@ -112,11 +156,17 @@ class UIManager {
 
         // Toggle overlay visibility
         const toggleOverlay = () => {
-            if (controlsOverlay) {
-                controlsOverlay.classList.toggle('collapsed');
-                if (toggleIcon) {
-                    toggleIcon.textContent = controlsOverlay.classList.contains('collapsed') ? 'v' : '>';
-                }
+            if (!controlsOverlay) return;
+            controlsOverlay.classList.toggle('collapsed');
+            const isCollapsed = controlsOverlay.classList.contains('collapsed');
+            if (toggleIcon) {
+                toggleIcon.textContent = isCollapsed ? '▾' : '▴';
+            }
+            if (toggleOverlayBtn) {
+                toggleOverlayBtn.setAttribute('aria-expanded', isCollapsed ? 'false' : 'true');
+                toggleOverlayBtn.title = isCollapsed
+                    ? 'Show camera controls (H)'
+                    : 'Hide camera controls (H)';
             }
         };
 
@@ -136,8 +186,9 @@ class UIManager {
             const { lockIcon, lockToggleBtn } = this.elements;
             if (lockIcon && lockToggleBtn) {
                 const isLocked = cameraController.isLocked;
-                lockIcon.textContent = isLocked ? 'L' : 'U';
+                lockIcon.textContent = isLocked ? 'Locked' : 'Free';
                 lockToggleBtn.classList.toggle('locked', isLocked);
+                lockToggleBtn.setAttribute('aria-pressed', isLocked ? 'true' : 'false');
             }
         };
 
@@ -179,13 +230,17 @@ class UIManager {
         if (this.elements.loadingProgressBar) {
             this.elements.loadingProgressBar.style.width = `${progress}%`;
         }
+        if (this.elements.loadingPct) {
+            this.elements.loadingPct.textContent = Math.round(progress).toString();
+        }
     }
 
     /**
      * Show loading screen
      */
     showLoading() {
-        const { menuScreen, loadingScreen } = this.elements;
+        const { menuScreen, loadingScreen, menuError } = this.elements;
+        if (menuError) menuError.hidden = true;
         if (menuScreen) menuScreen.classList.add('hidden');
         if (loadingScreen) loadingScreen.classList.remove('hidden');
         document.body.classList.remove('menu-visible');
@@ -212,7 +267,7 @@ class UIManager {
      * @param {Object} stats - Game statistics { time, resets }
      */
     showGameOverScreen(stats) {
-        const { gameOverScreen, gameOverTitle, gameOverStats, controlsOverlay } = this.elements;
+        const { gameOverScreen, gameOverTitle, resultTime, resultDrops, controlsOverlay } = this.elements;
 
         if (gameOverScreen) {
             gameOverScreen.classList.remove('hidden');
@@ -220,12 +275,12 @@ class UIManager {
         }
 
         // Update game over message with stats
-        if (gameOverTitle && gameOverStats && stats) {
+        if (stats) {
             const minutes = Math.floor(stats.time / 60);
             const seconds = Math.floor(stats.time % 60);
-            const timeStr = `${minutes}:${seconds.toString().padStart(2, '0')}`;
-            gameOverTitle.textContent = 'You Win!';
-            gameOverStats.textContent = `Time: ${timeStr} | Resets: ${stats.resets}`;
+            if (gameOverTitle) gameOverTitle.textContent = 'Board cleared';
+            if (resultTime) resultTime.textContent = `${minutes}:${seconds.toString().padStart(2, '0')}`;
+            if (resultDrops) resultDrops.textContent = stats.resets.toString();
         }
 
         if (controlsOverlay) {
@@ -277,13 +332,13 @@ class UIManager {
 
     updateScoreDistance(distance) {
         if (this.elements.scoreDistance) {
-            this.elements.scoreDistance.textContent = distance !== null ? distance.toFixed(1) : 'N/A';
+            this.elements.scoreDistance.textContent = distance !== null ? distance.toFixed(1) : '--';
         }
     }
 
     updateScoreMap(mapName) {
         if (this.elements.scoreMap) {
-            this.elements.scoreMap.textContent = mapName || '-';
+            this.elements.scoreMap.textContent = mapName || '--';
         }
     }
 
@@ -293,7 +348,7 @@ class UIManager {
      */
     setScoreDisplayVisible(show) {
         if (this.elements.scoreDisplay) {
-            this.elements.scoreDisplay.style.display = show ? 'block' : 'none';
+            this.elements.scoreDisplay.classList.toggle('is-visible', show);
         }
     }
 
@@ -306,12 +361,24 @@ class UIManager {
     }
 
     /**
-     * Show error message to user
+     * Show an error on the menu screen and send the player back to it
      * @param {string} message - Error message to display
      */
     showError(message) {
-        // For now, use alert but could be replaced with a proper error UI
-        alert(`Error: ${message}`);
+        const { loadingScreen, menuError } = this.elements;
+
+        if (loadingScreen) {
+            loadingScreen.classList.add('hidden');
+            document.body.classList.remove('loading-visible');
+        }
+        this.showMenu();
+
+        if (menuError) {
+            menuError.textContent = message;
+            menuError.hidden = false;
+        } else {
+            console.error(message);
+        }
     }
 
     /**
